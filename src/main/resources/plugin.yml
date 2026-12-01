@@ -1,0 +1,6 @@
+name: explosionOfThePortal
+version: '${version}'
+
+main: com.ste11ar.explosionOfThePortal.ExplosionOfThePortal
+api-version: '26.2'
+load: POSTWORLD
