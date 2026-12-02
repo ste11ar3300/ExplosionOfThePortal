@@ -1,12 +1,16 @@
 package com.ste11ar.explosionOfThePortal.listeners;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.damage.DamageType;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.world.PortalCreateEvent;
 import org.bukkit.inventory.EquipmentSlot;
@@ -15,12 +19,16 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class PortalListener implements Listener {
 
     private static Plugin plugin;
+
+    private Set<Location> latestPortals = new HashSet<>();
 
     public static void setPlugin(Plugin plugins) {
         plugin = plugins;
@@ -108,6 +116,7 @@ public class PortalListener implements Listener {
 
                     Vector direction = new Vector(rx,ry,rz).normalize().multiply(2.0 + Math.random() * 2.0);
 
+
                     world.spawnParticle(Particle.PORTAL, center, 0, direction.getX(), direction.getY() - 1.0,direction.getZ(), 1.0);
                 }
 
@@ -121,15 +130,43 @@ public class PortalListener implements Listener {
 
 
     public void PortaleExplosion(Location center, World world) {
-            world.createExplosion(center,6.0f,false,false);
+        world.createExplosion(center,6.0f,false,false);
+        PortalExplosionAnimation(center,world);
+
+        Bukkit.getScheduler().runTaskLater(plugin,() -> {
+            latestPortals.remove(center);
+        }, 400L);
     }
 
+
+    public void PortalExplosionAnimation(Location center, World world) {
+        final int amount = 300;
+
+        for (int i = 0; i <= amount; i++) {
+            double rx = Math.random() * 2.0 - 1.0;
+            double ry = Math.random() * 2.0 - 1.0;
+            double rz = Math.random() * 2.0 - 1.0;
+
+            Vector direction = new Vector(rx,ry,rz).normalize().multiply(0.5 + Math.random() * 2.5);
+
+            world.spawnParticle(Particle.FLAME, center, 0, direction.getX(), direction.getY(),direction.getZ(), 1.0);
+
+        }
+
+        List<LivingEntity> entities = (List<LivingEntity>) center.getNearbyLivingEntities(10.0);
+
+        for (LivingEntity entity : entities) {
+            entity.setFireTicks(100);
+        }
+    }
 
 
     @EventHandler
     public void ActivePortalAlternftive(PortalCreateEvent event) {
 
         event.setCancelled(true);
+
+
 
         if (event.getReason() != PortalCreateEvent.CreateReason.FIRE) return;
 
@@ -152,9 +189,29 @@ public class PortalListener implements Listener {
 
 
 
-
+        latestPortals.add(center);
 
         chargingPortal(center, blocks.get(0).getWorld(), blocks);
+
+    }
+
+
+    @EventHandler
+    public void CheckingTheDeathOfPlayers(PlayerDeathEvent event) {
+
+        if (event.getDamageSource().getDamageType() != DamageType.EXPLOSION) return;
+
+        Location loactionDeath = event.getPlayer().getLocation();
+
+
+        for (Location location : latestPortals) {
+            if (loactionDeath.getWorld().equals(location.getWorld())) {
+                if (loactionDeath.distanceSquared(loactionDeath) <= 50 * 50) {
+                    event.deathMessage(Component.text(event.getPlayer().getName() + " не выдержил законов мироздания"));
+                }
+            }
+        }
+
 
     }
 
