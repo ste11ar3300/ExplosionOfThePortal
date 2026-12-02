@@ -30,8 +30,16 @@ public class PortalListener implements Listener {
 
     private Set<Location> latestPortals = new HashSet<>();
 
+    private static boolean youCanCreateAPortalInTheLake;
+
     public static void setPlugin(Plugin plugins) {
         plugin = plugins;
+        youCanCreateAPortalInTheLake = plugin.getConfig().getBoolean("PortalToNetherAllowed");
+    }
+
+    public static void appointThePossibilityToCreateAPortal(boolean selection) {
+        youCanCreateAPortalInTheLake = selection;
+        plugin.getConfig().set("PortalToNetherAllowed", selection);
     }
 
 
@@ -79,7 +87,7 @@ public class PortalListener implements Listener {
                 if (tick >= duration) {
                     this.cancel();
 
-                    if (plugin.getConfig().getBoolean("PortalToNetherAllowed")) {
+                    if (youCanCreateAPortalInTheLake) {
                         Bukkit.getScheduler().runTaskLater(plugin,() -> {
                             world.playSound(center, Sound.BLOCK_PORTAL_TRAVEL, 1.0f,1.0f);
                             for (BlockState block : blocks) {
